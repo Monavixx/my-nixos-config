@@ -39,11 +39,11 @@
                 "127.0.0.1:${toString i.httpPort}"
                 "--listen-port"
                 (toString i.listenPort)
-                "--persistence-location"
-                stateDir
                 "server"
                 "start"
                 downloadDir
+                "--persistence-location"
+                stateDir
               ];
               Restart = "on-failure";
               RestartSec = "5s";
