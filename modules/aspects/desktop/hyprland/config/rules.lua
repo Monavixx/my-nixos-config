@@ -1,4 +1,9 @@
-hl.layer_rule({ match = { namespace = "waybar" }, blur = true })
+hl.layer_rule({
+    match = { namespace = "qs-lyrics" },
+    blur = true,
+    ignore_alpha = 0.2,
+    blur_popups = true,
+})
 hl.layer_rule({
     match = { namespace = "qs-bar" },
     blur = true,

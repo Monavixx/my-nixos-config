@@ -7,20 +7,20 @@ Text {
     property string lyric: ""
     property string shownText: ""
     property bool activeLine: false
-    readonly property real targetOpacity: lyric.length > 0
-        ? (activeLine ? 1 : 0.62)
-        : 0
+    readonly property real targetOpacity: lyric.length > 0 ? (activeLine ? 1 : 0.62) : 0
 
     text: shownText
     visible: lyric.length > 0 || shownText.length > 0 || opacity > 0
     opacity: 0
     scale: 1
-    transform: Translate { id: lineOffset }
+    transform: Translate {
+        id: lineOffset
+    }
     horizontalAlignment: Text.AlignHCenter
     color: activeLine ? Theme.text : Theme.alpha(Theme.text, 0.7)
     style: Text.Outline
-    styleColor: Theme.alpha("#000000", activeLine ? 1 : 0.72)
-    font.family: "Impact"
+    styleColor: Theme.alpha("#000000", activeLine ? 0.96 : 0.72)
+    font.family: "FantasqueSansM Nerd Font Mono"
     font.pixelSize: activeLine ? 48 : 20
     font.bold: activeLine
     font.letterSpacing: activeLine ? 0.8 : 0
