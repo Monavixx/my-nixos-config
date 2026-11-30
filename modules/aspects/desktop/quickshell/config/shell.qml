@@ -15,6 +15,10 @@ ShellRoot {
     }
     Variants {
         model: Quickshell.screens
+        LyricsOverlay {}
+    }
+    Variants {
+        model: Quickshell.screens
         Launcher {}
     }
     Variants {
