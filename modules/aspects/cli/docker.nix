@@ -8,6 +8,5 @@
         };
       };
     };
-    user.extraGroups = [ "docker" ];
   };
 }
