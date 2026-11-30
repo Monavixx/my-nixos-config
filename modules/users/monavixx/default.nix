@@ -6,6 +6,7 @@
       (den.batteries.user-shell "zsh")
     ]
     ++ (with den.aspects; [
+      fetch-lrc
       sunshine
       syncthing
       audio
