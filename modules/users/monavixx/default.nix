@@ -7,6 +7,7 @@
     ]
     ++ (with den.aspects; [
       fetch-lrc
+      music-download
       sunshine
       syncthing
       audio

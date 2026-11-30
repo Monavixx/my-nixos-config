@@ -84,29 +84,19 @@ writers.writePython3Bin "fetch-lrc"
         return None
 
 
-    def main(argv=None) -> int:
-        p = argparse.ArgumentParser(description="Download a synced .lrc lyrics file for an MP3 using its tags and duration.")
-        p.add_argument("mp3", type=Path, help="Path to the MP3 file")
-        p.add_argument("-f", "--force", action="store_true",
-                       help="Overwrite an existing .lrc file")
-        p.add_argument("-t", "--tolerance", type=int, default=5,
-                       help="Max duration difference in seconds for fuzzy matches (default: 5)")
-        args = p.parse_args(argv)
-
-        mp3: Path = args.mp3
-        if not mp3.is_file():
-            print(f"error: {mp3} is not a file", file=sys.stderr)
-            return 1
-
+    def fetch_lrc(mp3: Path, tolerance: int, force: bool, skip_existing: bool) -> int:
         lrc = mp3.with_suffix(".lrc")
-        if lrc.exists() and not args.force:
+        if lrc.exists() and not force:
+            if skip_existing:
+                print(f"Skipping {mp3}: {lrc} already exists")
+                return 0
             print(f"{lrc} already exists (use --force to overwrite)", file=sys.stderr)
             return 1
 
         try:
             artist, title, duration = read_metadata(mp3)
             print(f"Looking up: {artist} - {title} ({duration}s)")
-            lyrics = find_synced_lyrics(artist, title, duration, args.tolerance)
+            lyrics = find_synced_lyrics(artist, title, duration, tolerance)
         except (ValueError, urllib.error.URLError, mutagen.MutagenError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
@@ -118,6 +108,37 @@ writers.writePython3Bin "fetch-lrc"
         lrc.write_text(lyrics, encoding="utf-8")
         print(f"Saved {lrc}")
         return 0
+
+
+    def main(argv=None) -> int:
+        p = argparse.ArgumentParser(description="Download synced .lrc lyrics using an MP3's tags and duration.")
+        p.add_argument("path", type=Path, help="Path to an MP3 file or directory")
+        p.add_argument("-f", "--force", action="store_true",
+                       help="Overwrite an existing .lrc file")
+        p.add_argument("-t", "--tolerance", type=int, default=5,
+                       help="Max duration difference in seconds for fuzzy matches (default: 5)")
+        args = p.parse_args(argv)
+
+        path: Path = args.path
+        if path.is_dir():
+            mp3s = sorted(
+                candidate
+                for candidate in path.rglob("*")
+                if candidate.is_file() and candidate.suffix.lower() == ".mp3"
+            )
+            failures = 0
+            for mp3 in mp3s:
+                failures = max(
+                    failures,
+                    fetch_lrc(mp3, args.tolerance, args.force, skip_existing=True),
+                )
+            return failures
+
+        if not path.is_file():
+            print(f"error: {path} is not a file or directory", file=sys.stderr)
+            return 1
+
+        return fetch_lrc(path, args.tolerance, args.force, skip_existing=False)
 
 
     if __name__ == "__main__":
