@@ -25,6 +25,8 @@ writers.writePython3Bin "fetch-lrc"
 
     import mutagen
 
+    ${builtins.readFile ./_search.py}
+
     API = "https://lrclib.net/api"
     USER_AGENT = "fetch-lrc/0.1.0 (https://lrclib.net)"
 
@@ -60,30 +62,6 @@ writers.writePython3Bin "fetch-lrc"
             raise
 
 
-    def find_synced_lyrics(artist: str, title: str, duration: int, tolerance: int):
-        # 1. Exact lookup (LRCLIB matches duration within +/- 2 seconds).
-        hit = api_get(
-            "get",
-            {"artist_name": artist, "track_name": title, "duration": duration},
-        )
-        if hit and hit.get("syncedLyrics"):
-            return hit["syncedLyrics"]
-
-        # 2. Fuzzy search, pick the closest duration that has synced lyrics.
-        results = api_get("search", {"artist_name": artist, "track_name": title}) or []
-        candidates = [
-            r
-            for r in results
-            if r.get("syncedLyrics")
-            and r.get("duration") is not None
-            and abs(r["duration"] - duration) <= tolerance
-        ]
-        if candidates:
-            best = min(candidates, key=lambda r: abs(r["duration"] - duration))
-            return best["syncedLyrics"]
-        return None
-
-
     def fetch_lrc(mp3: Path, tolerance: int, force: bool, skip_existing: bool) -> int:
         lrc = mp3.with_suffix(".lrc")
         if lrc.exists() and not force:
@@ -96,7 +74,7 @@ writers.writePython3Bin "fetch-lrc"
         try:
             artist, title, duration = read_metadata(mp3)
             print(f"Looking up: {artist} - {title} ({duration}s)")
-            lyrics = find_synced_lyrics(artist, title, duration, tolerance)
+            lyrics = find_synced_lyrics(artist, title, duration, tolerance, api_get)
         except (ValueError, urllib.error.URLError, mutagen.MutagenError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
