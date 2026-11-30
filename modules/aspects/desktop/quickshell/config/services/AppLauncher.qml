@@ -174,7 +174,16 @@ Singleton {
             return;
         switch (result.kind) {
         case "app":
-            result.entry.execute();
+            if (result.entry.runInTerminal) {
+                const command = Array.from(result.entry.command || []);
+                if (command.length === 0) {
+                    console.error("[launcher] Terminal application has no command:", result.entry.name);
+                    return;
+                }
+                Quickshell.execDetached(Config.terminal.concat(command));
+            } else {
+                result.entry.execute();
+            }
             break;
         case "website":
             Qt.openUrlExternally(result.url);

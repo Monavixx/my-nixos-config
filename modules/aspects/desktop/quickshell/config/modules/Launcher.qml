@@ -247,8 +247,6 @@ PanelWindow {
 
                         MouseArea {
                             anchors.fill: parent
-                            hoverEnabled: true
-                            onEntered: root.selectedIndex = row.index
                             onClicked: AppLauncher.activate(row.modelData)
                         }
                     }
