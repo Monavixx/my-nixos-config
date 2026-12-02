@@ -28,6 +28,5 @@
     networking
     kdeconnect
     amnezia-vpn
-    thunar
   ];
 }
