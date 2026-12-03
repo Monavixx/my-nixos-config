@@ -4,6 +4,7 @@ hl.bind("SHIFT + ALT_L", hl.dsp.exec_cmd("hyprctl switchxkblayout main next"), {
 hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd("qs ipc call launcher toggle"), { release = true })
 hl.bind("XF86PowerOff", hl.dsp.global("quickshell:power"))
 hl.bind("SUPER + W", hl.dsp.exec_cmd("uwsm app -- firefox"));
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("uwsm app -- firefox --private-window"));
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'))
 
 hl.bind("SUPER + P", hl.dsp.global("quickshell:dashboard"))

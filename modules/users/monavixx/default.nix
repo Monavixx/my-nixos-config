@@ -6,6 +6,7 @@
       (den.batteries.user-shell "zsh")
     ]
     ++ (with den.aspects; [
+      onlyoffice
       fetch-lrc
       music-download
       sunshine
@@ -83,7 +84,6 @@
           ffmpeg
           fd
           discord-canary
-          libreoffice
           wl-clipboard
           grim
           slurp

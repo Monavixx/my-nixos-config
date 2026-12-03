@@ -4,6 +4,9 @@ hl.config({
     --     damage_tracking = 0,
     --     vfr = false,
     -- },
+    xwayland = {
+        force_zero_scaling = true
+    },
     general = {
         gaps_in          = 5,
         gaps_out         = 10,

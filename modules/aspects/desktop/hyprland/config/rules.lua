@@ -28,6 +28,12 @@ hl.workspace_rule({ workspace = "f[1]", gaps_out = 0, gaps_in = 0 })
 
 hl.window_rule({
     match = {
+        class = "^ONLYOFFICE$"
+    },
+    maximize = true
+})
+hl.window_rule({
+    match = {
         class = "^filechooser$"
     },
     float = true,
