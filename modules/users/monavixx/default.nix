@@ -6,6 +6,7 @@
       (den.batteries.user-shell "zsh")
     ]
     ++ (with den.aspects; [
+      ssh
       onlyoffice
       fetch-lrc
       music-download

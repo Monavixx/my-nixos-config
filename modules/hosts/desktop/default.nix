@@ -60,5 +60,10 @@
       home.packages = with pkgs; [ guitarix ];
       xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
     };
+    provides.monavixx.user = {
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIB6qWrskdM6wzmnCovjAuAir8FangNK/7tNLJQ1cD38"
+      ];
+    };
   };
 }
