@@ -25,5 +25,10 @@
     provides.to-users.homeManager = {
       xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
     };
+    provides.monavixx.user = {
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICJue+EJTtZGHF5dW/08TA8EeoQJe4aYesdLyo6cyoth"
+      ];
+    };
   };
 }
