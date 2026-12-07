@@ -9,12 +9,11 @@
       {
         pkgs,
         config,
-        lib,
         user,
         ...
       }:
       let
-        secretPath = lib.escapeShellArg config.age.secrets.${user.groqApiKeySecret}.path;
+        secretPath = "\"${config.age.secrets.${user.groqApiKeySecret}.path}\"";
 
         dsh = pkgs.symlinkJoin {
           name = "dsh-wrapped";

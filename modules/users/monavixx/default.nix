@@ -6,6 +6,7 @@
       (den.batteries.user-shell "zsh")
     ]
     ++ (with den.aspects; [
+      opencode
       ssh
       onlyoffice
       fetch-lrc
@@ -72,6 +73,8 @@
           configFile."mimeapps.list".force = true;
         };
         home.packages = with pkgs; [
+          tree
+          tokei
           unzip
           bind
           statix

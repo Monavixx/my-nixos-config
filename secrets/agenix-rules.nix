@@ -22,4 +22,8 @@ in
     laptop
     desktop
   ];
+  "deepseek-api.age".publicKeys = monavixx ++ [
+    laptop
+    desktop
+  ];
 }

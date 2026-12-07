@@ -35,8 +35,9 @@
 
                 "signon.rememberSignons" = false;
 
-                "dom.security.https_only_mode" = true;
+                "dom.security.https_only_mode" = false;
                 "dom.security.https_only_mode_pbm" = true;
+                "dom.security.https_first" = true;
 
                 #DNS
                 "network.trr.mode" = 3;
