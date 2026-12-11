@@ -33,6 +33,7 @@
         vimAlias = true;
         waylandSupport = true;
         plugins = with pkgs.vimPlugins; [
+          gitsigns-nvim
           luasnip
           telescope-luasnip
           friendly-snippets

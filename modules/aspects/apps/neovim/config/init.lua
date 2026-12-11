@@ -11,6 +11,7 @@ require("my-plugins.dotnet-test").setup()
 require("copilot-config")
 require("luasnip-config")
 require("my-plugins.run")
+require("gitsigns-config")
 
 vim.opt.expandtab      = true
 vim.opt.tabstop        = 4

@@ -90,7 +90,7 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"
 
 local touchpad_name = "htix5288:00-093a:0255-touchpad"
 local touchpad_enabled = true
-hl.bind("SHIFT + META + f23", function()
+hl.bind("SHIFT + SUPER + f23", function()
     touchpad_enabled = not touchpad_enabled
     hl.device({
         name = touchpad_name,
