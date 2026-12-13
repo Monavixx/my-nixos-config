@@ -59,12 +59,14 @@
               };
               extensions = {
                 force = true;
-                packages = with pkgs.nur.repos.rycee.firefox-addons; [
-                  privacy-badger
-                  ublock-origin
-                  bitwarden
-                  darkreader
-                ];
+                packages =
+                  with pkgs.nur.repos.rycee.firefox-addons;
+                  [
+                    privacy-badger
+                    bitwarden
+                    darkreader
+                  ]
+                  ++ [ pkgs.nur.repos.natsukium.my-firefox-addons.adguard-adblocker ];
               };
             };
           };

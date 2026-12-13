@@ -41,9 +41,7 @@ hl.config({
             special  = true,
             variant  = "water",
             water    = {
-                damping = 1,
                 duration = 15,
-                radius = 50,
             },
         },
         motion_blur        = {
