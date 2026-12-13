@@ -15,6 +15,18 @@ vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
 vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, options)
 vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, options)
 
+vim.keymap.set('n', 'gD', function()
+    vim.lsp.buf.declaration({
+        on_list = function(_options)
+            if #options.items > 0 then
+                vim.cmd('vsplit')
+                vim.fn.setqflist({}, ' ', _options)
+                vim.cmd('cfirst')
+            end
+        end
+    })
+end, { desc = 'Go to declaration in vertical split' })
+
 -- Telescope
 local builtinTelescope = require("telescope.builtin")
 vim.keymap.set("n", "<leader>ff", builtinTelescope.find_files, { desc = "Find files" })
