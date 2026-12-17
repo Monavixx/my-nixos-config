@@ -9,11 +9,12 @@
       {
         pkgs,
         config,
+        lib,
         user,
         ...
       }:
       let
-        secretPath = "\"${config.age.secrets.${user.groqApiKeySecret}.path}\"";
+        secretPath = config.age.secrets.${user.groqApiKeySecret}.path;
 
         dsh = pkgs.symlinkJoin {
           name = "dsh-wrapped";
@@ -23,12 +24,14 @@
 
           postBuild = ''
             wrapProgram "$out/bin/dsh" \
-              --run "if [ ! -r ${secretPath} ]; then
-                echo 'dsh: Groq API key file is missing or unreadable' >&2
-                exit 1
-              fi
-              GROQ_API_KEY=\$(${pkgs.coreutils}/bin/cat -- ${secretPath}) || exit
-              export GROQ_API_KEY"
+              --run ${lib.escapeShellArg ''
+                if [ ! -r "${secretPath}" ]; then
+                  echo "dsh: Groq API key file is missing or unreadable" >&2
+                  exit 1
+                fi
+                GROQ_API_KEY=$(${pkgs.coreutils}/bin/cat -- "${secretPath}") || exit
+                export GROQ_API_KEY
+              ''}
           '';
         };
       in
