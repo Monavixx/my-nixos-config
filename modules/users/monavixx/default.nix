@@ -6,6 +6,7 @@
       (den.batteries.user-shell "zsh")
     ]
     ++ (with den.aspects; [
+      vs-code
       opencode
       ssh
       onlyoffice
@@ -94,6 +95,7 @@
           libnotify # notify-send
           obsidian
           bruno
+          nixd
         ];
       };
   };
