@@ -3,6 +3,7 @@
   fullName = "Monavixx";
   emailPasswordSecret = "dp0-gmail-app-password";
   groqApiKeySecret = "groq";
+  opencodeGoApiKeySecret = "opencode-go-api";
   flakeRoot = "/home/monavixx/nixos";
   autostartHyprland = true;
   rqbit = {

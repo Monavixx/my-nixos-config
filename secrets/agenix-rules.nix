@@ -26,4 +26,8 @@ in
     laptop
     desktop
   ];
+  "opencode-go-api.age".publicKeys = monavixx ++ [
+    laptop
+    desktop
+  ];
 }
