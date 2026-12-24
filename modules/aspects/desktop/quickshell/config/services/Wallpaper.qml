@@ -54,7 +54,10 @@ Singleton {
 
     Process {
         id: scanProc
-        command: ["find", "-L", Config.wallpaperDir, "-type", "f", "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.webp", "-o", "-iname", "*.gif", "-o", "-iname", "*.bmp", ")"]
+        // `awww query` reports canonical paths (symlinks under the wallpaper
+        // directory may point into the Nix store), so canonicalize the scan
+        // results too; otherwise the current-wallpaper match never succeeds.
+        command: ["find", "-L", Config.wallpaperDir, "-type", "f", "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.webp", "-o", "-iname", "*.gif", "-o", "-iname", "*.bmp", ")", "-exec", "realpath", "{}", "+"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.files = text.split("\n").filter(l => l.length > 0).sort((a, b) => a.localeCompare(b));

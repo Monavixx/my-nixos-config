@@ -10,15 +10,14 @@ Singleton {
     id: root
 
     property bool dnd: false
-    property bool starting: true      // true for the first second after (re)load
     property int unread: 0
-    property var unseen: ({})          // notification id -> true
+    // notification id -> { notif, arrival, unseen, popup }
+    property var states: ({})
     property var touchQueue: []
 
     // An already-visible popup was updated by its app: restart its countdown
     signal popupTouched(var n)
     property var popups: []           // Notification objects, newest first
-    property var arrivals: ({})       // notification id -> arrival time (ms)
 
     readonly property int count: server.trackedNotifications.values.length
     readonly property var history: {
@@ -32,6 +31,9 @@ Singleton {
     // Hides the popup only; the notification stays in the history
     function hidePopup(n) {
         popups = popups.filter(p => p !== n);
+        const s = states[n.id];
+        if (s && s.notif === n)
+            s.popup = false;
     }
 
     // Removes the notification for good
@@ -40,17 +42,34 @@ Singleton {
         n.dismiss();
     }
     function showPopup(n) {
+        const s = states[n.id];
+        if (!s || s.notif !== n)
+            return;
         // Do Not Disturb silences popups, except critical ones
         if (dnd && n.urgency !== NotificationUrgency.Critical)
             return;
         let arr = [n].concat(popups.filter(p => p !== n));
-        if (arr.length > Config.notifMaxPopups)
+        if (arr.length > Config.notifMaxPopups) {
+            // Dropped popups are still in history, but an update must not
+            // bring them back on screen.
+            arr.slice(Config.notifMaxPopups).forEach(p => {
+                const ps = states[p.id];
+                if (ps && ps.notif === p)
+                    ps.popup = false;
+            });
             arr = arr.slice(0, Config.notifMaxPopups);
+        }
         popups = arr;
+        s.popup = true;
     }
 
     function dismissPopups() {
-        popups.forEach(n => markSeen(n));   // you saw them, so they don't count as unread
+        popups.forEach(n => {
+            markSeen(n);   // you saw them, so they don't count as unread
+            const s = states[n.id];
+            if (s && s.notif === n)
+                s.popup = false;
+        });
         popups = [];
     }
 
@@ -73,18 +92,25 @@ Singleton {
     }
 
     function setSeen(id, seen) {
-        if (seen)
-            delete unseen[id];
-        else
-            unseen[id] = true;
-        unread = Object.keys(unseen).length;
+        const s = states[id];
+        if (!s || s.unseen === !seen)
+            return;
+        s.unseen = !seen;
+        recountUnread();
+    }
+    function recountUnread() {
+        let count = 0;
+        for (const id in states)
+            if (states[id].unseen)
+                count++;
+        unread = count;
     }
     function markSeen(n) {
-        if (unseen[n.id])
-            setSeen(n.id, true);
+        setSeen(n.id, true);
     }
     function markRead() {
-        unseen = ({});
+        for (const id in states)
+            states[id].unseen = false;
         unread = 0;
     }
 
@@ -96,26 +122,30 @@ Singleton {
         touchTimer.restart();
     }
     function refreshPopup(n) {
-        if (popups.indexOf(n) >= 0) {
-            popupTouched(n);            // visible already: just restart the countdown
+        const s = states[n.id];
+        if (!s || s.notif !== n)
             return;
-        }
-        setSeen(n.id, false);           // it was hidden: bring it back as a new, unread one
-        showPopup(n);
+        // Only a popup that is still on screen is touched. Once it has been
+        // hidden, expired, dropped, or suppressed, an app update changes the
+        // history entry silently: it must not bring the popup back or mark an
+        // already-read notification unread again.
+        if (s.popup && popups.indexOf(n) >= 0)
+            popupTouched(n);
     }
 
     function age(n) {
-        const t = arrivals[n.id];
+        const state = states[n.id];
+        const t = state && state.notif === n ? state.arrival : 0;
         if (!t)
             return "";
-        const s = Math.floor((Date.now() - t) / 1000);
-        if (s < 60)
+        const sec = Math.floor((Date.now() - t) / 1000);
+        if (sec < 60)
             return "now";
-        if (s < 3600)
-            return Math.floor(s / 60) + "m";
-        if (s < 86400)
-            return Math.floor(s / 3600) + "h";
-        return Math.floor(s / 86400) + "d";
+        if (sec < 3600)
+            return Math.floor(sec / 60) + "m";
+        if (sec < 86400)
+            return Math.floor(sec / 3600) + "h";
+        return Math.floor(sec / 86400) + "d";
     }
 
     NotificationServer {
@@ -132,14 +162,22 @@ Singleton {
         onNotification: n => {
             n.tracked = true;                 // without this the notification is dropped
             const id = n.id;
-            const carried = n.lastGeneration === true || root.starting;
-            if (!carried)
-                root.arrivals[id] = Date.now();
+            const carried = n.lastGeneration === true;
+            root.states[id] = {
+                notif: n,
+                arrival: carried ? 0 : Date.now(),
+                unseen: false,
+                popup: false
+            };
 
             n.closed.connect(() => {
                 root.hidePopup(n);
                 root.touchQueue = root.touchQueue.filter(x => x !== n);
-                root.setSeen(id, true);
+                const s = root.states[id];
+                if (s && s.notif === n) {
+                    root.setSeen(id, true);
+                    delete root.states[id];
+                }
             });
 
             const hooks = ["summaryChanged", "bodyChanged", "appIconChanged", "imageChanged", "urgencyChanged", "expireTimeoutChanged", "actionsChanged"];
@@ -167,12 +205,5 @@ Singleton {
             root.touchQueue = [];
             q.forEach(n => root.refreshPopup(n));
         }
-    }
-    // Carried-over notifications arrive right at startup. This is the safety net in case
-    // the lastGeneration flag isn't set.
-    Timer {
-        running: true
-        interval: 1000
-        onTriggered: root.starting = false
     }
 }

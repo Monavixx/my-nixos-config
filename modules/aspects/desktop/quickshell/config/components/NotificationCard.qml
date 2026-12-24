@@ -62,6 +62,15 @@ Rectangle {
     property bool imageFailed: false
     readonly property bool useImage: notif.image !== "" && !imageFailed
 
+    // Keep the notification alive while this card exists (including a ListView
+    // removal transition). `image://qsimage/...` handles are only valid while
+    // the Notification object is alive, and requests after it is destroyed log
+    // "Failed to get image from provider".
+    RetainableLock {
+        object: root.notif
+        locked: true
+    }
+
     implicitHeight: content.implicitHeight + 24 + (popup && timeout > 0 ? 4 : 0)
     radius: 16
     color: Theme.panel
@@ -168,7 +177,6 @@ Rectangle {
                 sourceSize.width: 96
                 sourceSize.height: 96
                 fillMode: Image.PreserveAspectCrop
-                asynchronous: true
             }
             BarIcon {
                 anchors.centerIn: parent
