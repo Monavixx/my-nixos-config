@@ -38,7 +38,26 @@ vim.diagnostic.config({
 })
 vim.api.nvim_create_autocmd("BufWritePre", {
     pattern = "*",
-    callback = function()
-        vim.lsp.buf.format({ async = false })
+    callback = function(args)
+        if vim.bo[args.buf].buftype ~= "" then
+            return
+        end
+
+        local clients = vim.lsp.get_clients({
+            bufnr = args.buf,
+            method = "textDocument/formatting",
+        })
+        if #clients == 0 then
+            return
+        end
+
+        vim.lsp.buf.format({
+            bufnr = args.buf,
+            async = false,
+            timeout_ms = 500,
+            filter = function(client)
+                return client:supports_method("textDocument/formatting")
+            end,
+        })
     end,
 })
