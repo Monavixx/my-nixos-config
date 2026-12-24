@@ -50,10 +50,6 @@
           ];
         };
       };
-      xdg.portal = {
-        extraPortals = [ pkgs.xdg-desktop-portal-termfilechooser ];
-        config.common."org.freedesktop.impl.portal.FileChooser" = [ "termfilechooser" ];
-      };
       xdg.configFile."xdg-desktop-portal-termfilechooser/config" = {
         force = true;
         text = ''
