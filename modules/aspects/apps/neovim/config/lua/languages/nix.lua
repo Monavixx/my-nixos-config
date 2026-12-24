@@ -19,6 +19,9 @@ vim.lsp.config("nixd", {
                         hostname .. ".options.home-manager.users.type.getSubOptions []",
                 },
             },
+            formatting = {
+                command = { "nixfmt" },
+            },
         },
     },
 })

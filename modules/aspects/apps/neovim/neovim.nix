@@ -1,7 +1,7 @@
-{ inputs, self, ... }:
+{ inputs, ... }:
 {
   den.aspects.neovim.homeManager =
-    { pkgs, host, ... }:
+    { pkgs, host, user, ... }:
     let
       boilersharp = pkgs.vimUtils.buildVimPlugin {
         pname = "boilersharp.nvim";
@@ -77,7 +77,7 @@
         };
 
         "nvim/lua/flake-root.lua".text = ''
-          vim.g.flake_root = "${self}"
+          vim.g.flake_root = "${user.flakeRoot}"
           vim.g.nix_hostname = "${host.name}"
         '';
       };
