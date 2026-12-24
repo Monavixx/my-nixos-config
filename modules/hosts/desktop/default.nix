@@ -57,7 +57,10 @@
     };
 
     provides.to-users.homeManager = { pkgs, ... }: {
-      home.packages = with pkgs; [ guitarix ];
+      home.packages = with pkgs; [
+        guitarix
+        prismlauncher
+      ];
       xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
     };
     provides.monavixx.user = {
