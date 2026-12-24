@@ -1,17 +1,19 @@
 # My NixOS configuration
 
-Personal NixOS configuration built with [den](https://github.com/vic/den) aspects.
+Personal NixOS configuration built with [den](https://github.com/denful/den) aspects.
 
 ## Setup on a new machine
  
 Keys are **per machine**. Never copy `/var/lib/sbctl` between devices and never commit keys to this repo.
+
+Adding a new machine also requires adding its SSH host public key to [`secrets/agenix-rules.nix`](secrets/agenix-rules.nix), then running `agenix --rekey` to update the `.age` files.
  
-1. **Install and boot with plain systemd-boot.** Do not enable Lanzaboote during the first install.
+1. **Install and boot with plain systemd-boot.** Leave `settings.secureBoot.enable` at its default (`false`) for the first install.
 2. **Create keys:**
 ```
 sudo sbctl create-keys
 ```
-3. **Enable the Lanzaboote aspect**, rebuild, and reboot with Secure Boot still **off**.
+3. **Enable Lanzaboote** by setting `den.hosts.x86_64-linux.<host>.settings.secureBoot.enable = true;`, rebuild, and reboot with Secure Boot still **off**.
 4. **Verify signing:**
 ```
 sudo sbctl verify
@@ -36,4 +38,3 @@ bootctl status
 ```
    It should report `Secure Boot: enabled (user)`.
 8. **Rebuild once more and reboot** to confirm newly built generations are signed and boot.
-

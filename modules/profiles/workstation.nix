@@ -20,6 +20,7 @@
     nixpkgs
     nur
     boot-systemd
+    secureBoot
     kernel
     locale
     dns-quad9

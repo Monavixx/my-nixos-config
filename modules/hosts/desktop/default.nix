@@ -2,11 +2,11 @@
 {
   den.hosts.x86_64-linux.desktop = {
     users.monavixx = import ../../users/monavixx/_user.nix;
+    settings.secureBoot.enable = true;
   };
 
   den.aspects.desktop = {
     includes = [
-      den.aspects.lanzaboote
       den.aspects.workstation
       den.aspects.steam
     ];

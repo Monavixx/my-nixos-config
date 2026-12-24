@@ -1,10 +1,11 @@
 {
   den.aspects.rebuild.homeManager =
-    { pkgs, host, ... }:
+    { pkgs, user, ... }:
     let
       rebuild = pkgs.writeShellScriptBin "rebuild" ''
-        cd ~/nixos && git add .
-        sudo nixos-rebuild switch --flake ~/nixos#${host.name}
+        set -euo pipefail
+        cd ${pkgs.lib.escapeShellArg user.flakeRoot} && git add .
+        nh os switch
       '';
     in
     {
