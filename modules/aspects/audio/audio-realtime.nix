@@ -22,5 +22,6 @@
         }
       ];
     };
+    user.extraGroups = [ "audio" ];
   };
 }

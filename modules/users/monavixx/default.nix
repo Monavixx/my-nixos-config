@@ -15,6 +15,7 @@
       sunshine
       syncthing
       audio
+      audio-realtime
       email
       hyprland
       nix-index
