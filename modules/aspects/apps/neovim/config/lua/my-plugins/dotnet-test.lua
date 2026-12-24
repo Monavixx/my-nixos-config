@@ -4,6 +4,7 @@ local state = {
     output_buf = nil,
     output_win = nil,
     last_cmd = nil,
+    last_cwd = nil,
 }
 
 --------------------------------------------------------------------------------
@@ -78,13 +79,15 @@ end
 -- Runner
 --------------------------------------------------------------------------------
 
-local function run(cmd)
+local function run(cmd, cwd)
     state.last_cmd = cmd
+    state.last_cwd = cwd
 
     show_output({
         "Running:",
         "",
         table.concat(cmd, " "),
+        "Directory: " .. cwd,
         "",
         "--------------------------------",
     })
@@ -92,6 +95,7 @@ local function run(cmd)
     vim.system(
         cmd,
         {
+            cwd = cwd,
             text = true,
         },
         function(result)
@@ -139,23 +143,39 @@ end
 -- Project discovery
 --------------------------------------------------------------------------------
 
-local function find_csproj(path)
-    local dir = vim.fs.dirname(path)
+local function find_matching_file(dir, pattern)
+    local found = {}
+
+    for name, _ in vim.fs.dir(dir) do
+        if name:match(pattern) then
+            local path = vim.fs.joinpath(dir, name)
+            local stat = vim.uv.fs_stat(path)
+
+            if stat and stat.type == "file" then
+                table.insert(found, path)
+            end
+        end
+    end
+
+
+    table.sort(found)
+
+    return found[1]
+end
+
+
+local function find_project(path)
+    local dir = vim.fs.dirname(
+        vim.fs.normalize(path)
+    )
 
     while dir do
-        local result = vim.fs.find(
-            function(name)
-                return name:match("%.csproj$")
-            end,
-            {
-                path = dir,
-                type = "file",
-                limit = 1,
-            }
-        )
+        for _, pattern in ipairs({ "%.sln$", "%.csproj$" }) do
+            local project = find_matching_file(dir, pattern)
 
-        if #result > 0 then
-            return result[1]
+            if project then
+                return project
+            end
         end
 
 
@@ -169,6 +189,33 @@ local function find_csproj(path)
     end
 
     return nil
+end
+
+
+local function resolve_project()
+    local bufname = vim.api.nvim_buf_get_name(0)
+
+    if bufname == "" then
+        vim.notify(
+            "Current buffer has no file",
+            vim.log.levels.ERROR
+        )
+        return nil
+    end
+
+
+    local project = find_project(bufname)
+
+    if not project or vim.fn.filereadable(project) ~= 1 then
+        vim.notify(
+            "No .sln or .csproj found for current buffer",
+            vim.log.levels.ERROR
+        )
+        return nil
+    end
+
+
+    return project, vim.fs.dirname(project)
 end
 
 
@@ -235,16 +282,45 @@ local function get_namespace(root)
 end
 
 
+local function attribute_name(attribute)
+    local name = attribute:named_child(0)
+
+    if not name then
+        return nil
+    end
+
+    return vim.treesitter.get_node_text(name, 0)
+end
+
+
+local function is_test_attribute(name)
+    if not name then
+        return false
+    end
+
+    local short = name:match("([%w_]+)$")
+
+    if not short then
+        return false
+    end
+
+
+    if short:sub(-9) == "Attribute" then
+        short = short:sub(1, -10)
+    end
+
+
+    return test_attributes[short] == true
+end
+
+
 local function has_test_attribute(method)
     for child in method:iter_children() do
         if child:type() == "attribute_list" then
-            local text = vim.treesitter.get_node_text(
-                child,
-                0
-            )
-
-            for name, _ in pairs(test_attributes) do
-                if text:match(name) then
+            for attribute in child:iter_children() do
+                if attribute:type() == "attribute"
+                    and is_test_attribute(attribute_name(attribute))
+                then
                     return true
                 end
             end
@@ -340,14 +416,21 @@ end
 --------------------------------------------------------------------------------
 
 function M.all()
+    local project, cwd = resolve_project()
+
+    if not project then
+        return
+    end
+
     run({
         "dotnet",
         "test",
-    })
+        project,
+    }, cwd)
 end
 
 function M.last()
-    if not state.last_cmd then
+    if not state.last_cmd or not state.last_cwd then
         vim.notify(
             "No previous test",
             vim.log.levels.WARN
@@ -357,7 +440,7 @@ function M.last()
     end
 
 
-    run(state.last_cmd)
+    run(state.last_cmd, state.last_cwd)
 end
 
 function M.nearest()
@@ -375,48 +458,61 @@ function M.nearest()
     end
 
 
-    local csproj =
-        find_csproj(
-            vim.api.nvim_buf_get_name(0)
-        )
+    local project, cwd = resolve_project()
+
+    if not project then
+        return
+    end
 
 
     run({
         "dotnet",
         "test",
-        csproj,
+        project,
         "--filter",
         "FullyQualifiedName=" .. test,
-    })
+    }, cwd)
 end
 
 function M.file()
     local parser =
         vim.treesitter.get_parser(0, "c_sharp")
 
-    local root =
-        parser:parse()[1]:root()
-
-    local function find_class(node)
-        if node:type() == "class_declaration" then
-            return node
-        end
-
-        for child in node:iter_children() do
-            local result = find_class(child)
-
-            if result then
-                return result
-            end
-        end
+    if not parser then
+        vim.notify(
+            "C# treesitter parser is not available",
+            vim.log.levels.ERROR
+        )
+        return
     end
 
 
-    local class = find_class(root)
+    local tree = parser:parse()[1]
+
+    if not tree then
+        vim.notify(
+            "Failed to parse current buffer",
+            vim.log.levels.ERROR
+        )
+        return
+    end
+
+
+    local root = tree:root()
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    local row = cursor[1] - 1
+    local col = cursor[2]
+    local node = root:descendant_for_range(
+        row,
+        col,
+        row,
+        col
+    )
+    local class = find_parent(node, "class_declaration")
 
     if not class then
         vim.notify(
-            "No class found in file",
+            "Cursor is not inside a class",
             vim.log.levels.ERROR
         )
         return
@@ -456,12 +552,20 @@ function M.file()
     end
 
 
+    local project, cwd = resolve_project()
+
+    if not project then
+        return
+    end
+
+
     run({
         "dotnet",
         "test",
+        project,
         "--filter",
         "FullyQualifiedName~" .. filter,
-    })
+    }, cwd)
 end
 
 function M.setup()
