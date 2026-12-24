@@ -20,12 +20,31 @@ Singleton {
     property bool capsLock: false
     property string pending: ""        // the password being checked; cleared right after
 
+    // Incremented whenever the lock is engaged/released or authentication
+    // succeeds. PAM callbacks are only accepted while the generation that
+    // started them is still the current, engaged lock.
+    property int generation: 0
+    property int pwGeneration: -1
+    property int fpGeneration: -1
+    property bool pwErrorHandled: false
+    property bool fpErrorHandled: false
+
     readonly property bool fingerprint: Host.fingerprintEnabled
 
     signal failed()
     signal succeeded()
 
+    function isCurrent(gen) {
+        return engaged && !unlocking && generation === gen
+    }
+
     function reset() {
+        generation += 1
+        pwGeneration = -1
+        fpGeneration = -1
+        pwErrorHandled = false
+        fpErrorHandled = false
+        abortAll()
         error = ""
         pending = ""
         busy = false
@@ -38,17 +57,25 @@ Singleton {
     }
 
     function finish() {
+        generation += 1
+        pwGeneration = -1
+        fpGeneration = -1
         engaged = false
         unlocking = false
-        stopFp()
+        busy = false
+        pending = ""
+        abortAll()
     }
 
     function submit(password) {
-        if (busy || unlocking || password.length === 0) return
+        if (!engaged || busy || unlocking || password.length === 0) return
         pending = password
         error = ""
         busy = true
+        pwErrorHandled = false
+        pwGeneration = generation
         if (!pamPw.start()) {
+            pwGeneration = -1
             busy = false
             pending = ""
             error = "Authentication is unavailable"
@@ -57,16 +84,41 @@ Singleton {
     }
 
     function succeed() {
-        if (unlocking) return
+        if (!engaged || unlocking) return
+        generation += 1
         unlocking = true
-        stopFp()
+        busy = false
+        pending = ""
+        abortAll()
         succeeded()
     }
 
-    function startFp() { if (fpAvailable && !pamFp.active) pamFp.start() }
-    function stopFp() {
+    function startFp() {
+        if (!engaged || unlocking || !fpAvailable || pamFp.active) return
+        fpGeneration = generation
+        pamFp.start()
+    }
+
+    function abortAll() {
         retryTimer.stop()
+        if (pamPw.active) pamPw.abort()
         if (pamFp.active) pamFp.abort()
+    }
+
+    function reportPasswordError() {
+        if (pwErrorHandled) return
+        pwErrorHandled = true
+        pending = ""
+        busy = false
+        error = "Authentication error"
+        failed()
+    }
+
+    function reportFingerprintError() {
+        if (fpErrorHandled) return
+        fpErrorHandled = true
+        fpMessage = ""
+        fpAvailable = false
     }
 
     function refreshCaps() { if (!capsProc.running) capsProc.running = true }
@@ -78,9 +130,15 @@ Singleton {
         config: Config.lockPamPassword
 
         onPamMessage: {
+            if (!root.isCurrent(root.pwGeneration)) return
             if (pamPw.responseRequired) pamPw.respond(root.pending)
         }
         onCompleted: result => {
+            if (!root.isCurrent(root.pwGeneration)) return
+            if (result === PamResult.Error) {
+                root.reportPasswordError()
+                return
+            }
             root.pending = ""
             root.busy = false
             if (result === PamResult.Success) {
@@ -91,10 +149,8 @@ Singleton {
             }
         }
         onError: err => {
-            root.pending = ""
-            root.busy = false
-            root.error = "Authentication error"
-            root.failed()
+            if (!root.isCurrent(root.pwGeneration)) return
+            root.reportPasswordError()
         }
     }
 
@@ -103,19 +159,26 @@ Singleton {
         id: pamFp
         config: Config.lockPamFingerprint
 
-        onPamMessage: root.fpMessage = pamFp.message
+        onPamMessage: {
+            if (!root.isCurrent(root.fpGeneration)) return
+            root.fpMessage = pamFp.message
+        }
         onCompleted: result => {
+            if (!root.isCurrent(root.fpGeneration)) return
+            if (result === PamResult.Error) {
+                root.reportFingerprintError()
+                return
+            }
             if (result === PamResult.Success) {
                 root.succeed()
                 return
             }
             root.fpMessage = "Fingerprint not recognized"
-            if (result === PamResult.Error) root.fpAvailable = false
-            else if (root.engaged && !root.unlocking) retryTimer.restart()
+            if (root.isCurrent(root.fpGeneration)) retryTimer.restart()
         }
         onError: err => {
-            root.fpMessage = ""
-            root.fpAvailable = false      // no reader or no PAM service: stop retrying
+            if (!root.isCurrent(root.fpGeneration)) return
+            root.reportFingerprintError()  // no reader or no PAM service: stop retrying
         }
     }
 

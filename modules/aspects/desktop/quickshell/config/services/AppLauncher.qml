@@ -169,22 +169,34 @@ Singleton {
         results = matches;
     }
 
+    function launchApp(command, workingDirectory) {
+        if (!command || command.length === 0)
+            return;
+        // Launch in the user's graphical app slice instead of inheriting
+        // Quickshell's service cgroup.
+        let args = ["uwsm", "app", "--"];
+        if (workingDirectory && workingDirectory.length > 0)
+            command = ["env", "-C", workingDirectory].concat(command);
+        Quickshell.execDetached(args.concat(command));
+    }
+
     function activate(result) {
         if (!result)
             return;
         switch (result.kind) {
-        case "app":
+        case "app": {
+            const command = Array.from(result.entry.command || []);
+            if (command.length === 0) {
+                console.error("[launcher] Application has no command:", result.entry.name);
+                break;
+            }
             if (result.entry.runInTerminal) {
-                const command = Array.from(result.entry.command || []);
-                if (command.length === 0) {
-                    console.error("[launcher] Terminal application has no command:", result.entry.name);
-                    return;
-                }
-                Quickshell.execDetached(Config.terminal.concat(command));
+                root.launchApp(Config.terminal.concat(command), result.entry.workingDirectory);
             } else {
-                result.entry.execute();
+                root.launchApp(command, result.entry.workingDirectory);
             }
             break;
+        }
         case "website":
             Qt.openUrlExternally(result.url);
             break;
@@ -198,7 +210,7 @@ Singleton {
                 break;
             }
         case "command":
-            Quickshell.execDetached(["sh", "-lc", result.name]);
+            root.launchApp(["sh", "-lc", result.name]);
             break;
         }
         Shortcuts.closeLauncher();

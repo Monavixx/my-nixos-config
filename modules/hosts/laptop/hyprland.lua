@@ -82,7 +82,7 @@ hl.gesture({
     },
 })
 
-hl.bind("switch:Lid Switch", hl.dsp.exec_cmd("hyprlock"));
+hl.bind("switch:on:Lid Switch", hl.dsp.global("quickshell:lock"));
 
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
