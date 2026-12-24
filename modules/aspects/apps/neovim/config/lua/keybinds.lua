@@ -16,16 +16,16 @@ vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, options)
 vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, options)
 
 vim.keymap.set('n', 'gD', function()
-    vim.lsp.buf.declaration({
+    vim.lsp.buf.definition({
         on_list = function(_options)
-            if #options.items > 0 then
+            if #_options.items > 0 then
                 vim.cmd('vsplit')
                 vim.fn.setqflist({}, ' ', _options)
                 vim.cmd('cfirst')
             end
         end
     })
-end, { desc = 'Go to declaration in vertical split' })
+end, { desc = 'Go to definition in vertical split' })
 
 -- Telescope
 local builtinTelescope = require("telescope.builtin")

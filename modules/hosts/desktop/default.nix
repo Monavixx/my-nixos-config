@@ -78,6 +78,13 @@
         guitarix
         prismlauncher
       ];
+      # UWSM's env.d fragments are sourced for the compositor and exported to the
+      # systemd user manager, so UWSM-launched apps inherit them as well.
+      xdg.configFile."uwsm/env.d/nvidia".text = ''
+        export GBM_BACKEND=nvidia-drm
+        export __GLX_VENDOR_LIBRARY_NAME=nvidia
+        export LIBVA_DRIVER_NAME=nvidia
+      '';
       xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
     };
     provides.monavixx.user = {
