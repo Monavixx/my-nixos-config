@@ -11,7 +11,12 @@
         Unit = {
           Description = "Set a random wallpaper via awww";
           Wants = [ "awww-daemon.service" ];
-          After = [ "awww-daemon.service" ];
+          After = [
+            "awww-daemon.service"
+            "graphical-session.target"
+          ];
+          PartOf = [ "graphical-session.target" ];
+          ConditionEnvironment = [ "WAYLAND_DISPLAY" ];
         };
         Service = {
           Type = "oneshot";
@@ -22,13 +27,17 @@
       };
 
       systemd.user.timers.awww-random = {
-        Unit.Description = "Run awww-random every 30 minutes";
+        Unit = {
+          Description = "Run awww-random every 30 minutes";
+          PartOf = [ "graphical-session.target" ];
+          After = [ "graphical-session.target" ];
+        };
         Timer = {
-          OnBootSec = "1min";
+          OnActiveSec = "1min";
           OnUnitActiveSec = "30min";
           Unit = "awww-random.service";
         };
-        Install.WantedBy = [ "timers.target" ];
+        Install.WantedBy = [ "graphical-session.target" ];
       };
     };
 }

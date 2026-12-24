@@ -13,6 +13,7 @@
           Description = "awww wallpaper daemon";
           PartOf = [ "graphical-session.target" ];
           After = [ "graphical-session.target" ];
+          ConditionEnvironment = [ "WAYLAND_DISPLAY" ];
         };
         Service = {
           ExecStart = lib.getExe' awww "awww-daemon";
