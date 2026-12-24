@@ -10,13 +10,11 @@
     zsh
     hyprland
     ayugram-desktop
-    firefox
     llm-agents
     quickshell
     libvirt
     audio
     audio-realtime
-    agenix
     ignore-power-key
     nix
     nixpkgs
