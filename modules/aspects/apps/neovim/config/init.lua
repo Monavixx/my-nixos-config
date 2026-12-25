@@ -12,6 +12,8 @@ require("copilot-config")
 require("luasnip-config")
 require("my-plugins.run")
 require("gitsigns-config")
+require("which-key-config")
+require("lualine-config")
 
 vim.opt.expandtab      = true
 vim.opt.tabstop        = 4

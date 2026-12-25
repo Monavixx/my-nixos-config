@@ -43,6 +43,8 @@
           nui-nvim
           nvim-web-devicons
           neo-tree-nvim
+          which-key-nvim
+          lualine-nvim
           boilersharp
           nvim-treesitter.withAllGrammars
           nvim-lspconfig

@@ -34,6 +34,14 @@ Singleton {
     readonly property var randomCommand: ["awww-random"]
     readonly property string wallpaperTimer: "awww-random.timer"
 
+    // Hyprland screen shaders. The state file remembers the picker's last
+    // choice so config.lua can restore it on Hyprland reload/restart.
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
+    readonly property string shaderDir: configHome + "/hypr/shaders"
+    readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
+    readonly property string shaderStateDir: stateHome + "/quickshell"
+    readonly property string shaderStateFile: shaderStateDir + "/screen-shader"
+
     readonly property var taskFilter: ["status:pending"]   // e.g. ["+READY"] or ["project:home", "status:pending"]
 
     readonly property int notifTimeout: 6        // seconds, when the app doesn't specify one

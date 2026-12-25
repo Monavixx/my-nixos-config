@@ -48,6 +48,7 @@ PopupPanel {
             Wallpaper.refreshState();
             Tasks.refresh();
             Timers.refresh();
+            Shaders.refreshState();
         }
     }
     // Start on the main page next time (changes while hidden, so nobody sees it)
@@ -307,15 +308,23 @@ PopupPanel {
                         onClicked: root.page = "timers"
                         onHoveredChanged: root.hint = hovered ? hintText : ""
                     }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }   // pushes the hint to the right
+                    CircleButton {
+                        glyph: "\uf1fc"
+                        label: "Shaders"
+                        key: shadersPage.key
+                        badge: Shaders.current !== ""
+                        badgeColor: Theme.mauve
+                        onClicked: root.page = "shaders"
+                        onHoveredChanged: root.hint = hovered ? hintText : ""
+                    }
 
                     BarText {
+                        Layout.fillWidth: true
                         text: root.hint
                         color: Theme.fgMuted
                         font.pixelSize: Config.fontSize - 1
+                        horizontalAlignment: Text.AlignRight
+                        elide: Text.ElideRight
                     }
                 }
 
@@ -403,6 +412,12 @@ PopupPanel {
         BluetoothPage {
             id: bluetoothPage
             key: "b"
+            current: root.page
+            onBack: root.page = "main"
+        }
+        ShadersPage {
+            id: shadersPage
+            key: "s"
             current: root.page
             onBack: root.page = "main"
         }

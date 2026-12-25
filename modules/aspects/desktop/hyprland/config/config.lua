@@ -4,6 +4,24 @@ local function rgba(hex, alpha)
     return "rgba(" .. hex .. alpha .. ")"
 end
 
+-- Screen shader picked from the Quickshell control center. The picker writes
+-- the selected path (or an empty file for "None") to this state file and
+-- applies it live; reading it back makes the choice survive reloads/restarts.
+local function saved_screen_shader()
+    local home = os.getenv("HOME")
+    if not home then return "" end
+    local state_home = os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")
+    local state = io.open(state_home .. "/quickshell/screen-shader", "r")
+    if not state then return "" end
+    local path = state:read("*l") or ""
+    state:close()
+    if path == "" then return "" end
+    local shader = io.open(path, "r")
+    if not shader then return "" end
+    shader:close()
+    return path
+end
+
 hl.config({
     -- Uncomment if using time-dependent shaders.
     -- debug = {
@@ -30,7 +48,7 @@ hl.config({
         active_opacity     = 0.9,
         inactive_opacity   = 0.85,
         fullscreen_opacity = 1,
-        screen_shader      = "",
+        screen_shader      = saved_screen_shader(),
 
         shadow             = {
             enabled = true,
