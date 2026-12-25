@@ -1,3 +1,9 @@
+local colors = require("themes.catppuccin")
+
+local function rgba(hex, alpha)
+    return "rgba(" .. hex .. alpha .. ")"
+end
+
 hl.config({
     -- Uncomment if using time-dependent shaders.
     -- debug = {
@@ -28,8 +34,14 @@ hl.config({
 
         shadow             = {
             enabled = true,
-            color = { colors = { "rgba(ff66b55a)", "rgba(cba6f75a)" }, angle = 45 },
-            color_inactive = "rgba(5959595a)",
+            color = {
+                colors = {
+                    rgba(colors.accentAlpha, "5a"),
+                    rgba(colors.mauveAlpha, "5a"),
+                },
+                angle = 45,
+            },
+            color_inactive = rgba(colors.surface2Alpha, "5a"),
             range = 8,
             render_power = 4
         },

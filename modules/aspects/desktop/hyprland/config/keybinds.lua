@@ -11,6 +11,7 @@ hl.bind("SUPER + P", hl.dsp.global("quickshell:dashboard"))
 hl.bind("SUPER + SHIFT + N", hl.dsp.global("quickshell:notification-dismiss"))
 hl.bind("SUPER + L", hl.dsp.global("quickshell:lock"))
 
+hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 
 hl.bind("SUPER + Q", hl.dsp.exec_cmd("uwsm app -- kitty"))
 hl.bind("SUPER + C", hl.dsp.window.close())
