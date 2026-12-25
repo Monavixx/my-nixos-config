@@ -17,8 +17,16 @@
         Unit.Description = "Clean trash older than 30 days";
         Service = {
           Type = "oneshot";
-          ExecStart = "${pkgs.trash-cli}/bin/trash-empty 30";
-          ExecStartPost = "${pkgs.libnotify}/bin/notify-send 'Trash cleanup' 'Removed items older than 30 days'";
+          ExecStart = pkgs.writeShellScript "trash-cleanup" ''
+            set -eu
+            before=$(${pkgs.trash-cli}/bin/trash-list | wc -l)
+            ${pkgs.trash-cli}/bin/trash-empty 30
+            after=$(${pkgs.trash-cli}/bin/trash-list | wc -l)
+            removed=$((before - after))
+            if [ "$removed" -gt 0 ]; then
+              ${pkgs.libnotify}/bin/notify-send 'Trash cleanup' "Removed $removed item(s) older than 30 days"
+            fi
+          '';
         };
       };
 

@@ -28,7 +28,6 @@
       yazi
       mpd
       wallpapers
-      poweralertd
       dsh
       firefox
       zsh
