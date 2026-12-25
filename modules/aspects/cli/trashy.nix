@@ -3,7 +3,7 @@
   den.aspects.trashy.homeManager =
     { pkgs, ... }:
     {
-      home.packages = [ inputs.trashy.defaultPackage.${pkgs.system} ];
+      home.packages = [ inputs.trashy.defaultPackage.${pkgs.stdenv.hostPlatform.system} ];
       home.shellAliases = {
         rm = "echo 'Use tp instead. Use \\\\rm for permanent deletion.'; false";
         tp = "trashy put";
