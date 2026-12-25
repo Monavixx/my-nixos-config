@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.core
 import qs.components
 import qs.modules
+import qs.services
 
 PanelWindow {
     id: bar
@@ -52,8 +53,9 @@ PanelWindow {
         }
     }
 
-    // ── left: workspaces + window title ──
+    // ── left: workspaces ──
     RowLayout {
+        id: leftRow
         anchors {
             left: parent.left
             leftMargin: 12
@@ -69,9 +71,24 @@ PanelWindow {
 
     // ── center: window title ──
     WindowTitle {
+        id: windowTitle
         anchors.centerIn: parent
         // Never grow into the left or right groups
         width: Math.min(implicitWidth, bar.width - 2 * Math.max(workspaces.width, rightRow.width) - 80)
+    }
+
+    // ── lyrics: current line between workspaces and window title ──
+    // The window title has priority: the lyric only gets the space left of it.
+    BarLyric {
+        id: barLyric
+        anchors.verticalCenter: parent.verticalCenter
+        x: leftRow.x + leftRow.width + 12
+        width: Math.max(0, windowTitle.x - x - 12)
+        height: bar.height
+        lyric: Lyrics.isPlaying
+            && WorkspaceState.hasWindows(bar.screen)
+            && Lyrics.currentLine !== null
+            ? Lyrics.currentLine.text : ""
     }
 
     // ── right: tray, status, power ──

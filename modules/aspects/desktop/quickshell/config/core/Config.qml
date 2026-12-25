@@ -15,6 +15,10 @@ Singleton {
     readonly property int workspaceCount: 5
     readonly property real glassOpacity: 0.55
 
+    // Lyrics in the bar: shrink to fit the free space, hide below the minimum.
+    readonly property int lyricsBarMinFontSize: 10
+    readonly property int lyricsBarMaxFontSize: 16
+
     // Commands
     readonly property var terminal: ["kitty", "-e"]   // used as: terminal + command
     readonly property var audioMixer: ["pavucontrol"]

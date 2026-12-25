@@ -33,7 +33,10 @@ PanelWindow {
 
     Item {
         anchors.fill: parent
-        opacity: Lyrics.isPlaying && Lyrics.currentLine !== null ? 1 : 0
+        opacity: Lyrics.isPlaying
+            && Lyrics.currentLine !== null
+            && !WorkspaceState.hasWindows(root.screen)
+            ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation {
