@@ -131,6 +131,12 @@ Singleton {
         // already-read notification unread again.
         if (s.popup && popups.indexOf(n) >= 0)
             popupTouched(n);
+        // notifymuch keeps a single notification alive in its daemon and
+        // updates it for every new email. Once that popup has expired, those
+        // updates would otherwise only edit the history entry and the user
+        // would never see a popup for subsequent mail.
+        else if (n.appName === "notifymuch")
+            showPopup(n);
     }
 
     function age(n) {
