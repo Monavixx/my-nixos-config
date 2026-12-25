@@ -54,6 +54,10 @@ BarButton {
             if (root.onFocusedScreen)
                 panel.toggle();
         }
+        function onControlCenterPageRequested(page) {
+            if (root.onFocusedScreen)
+                panel.openPage(page);
+        }
     }
 
     ControlCenter {

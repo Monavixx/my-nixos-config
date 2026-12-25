@@ -18,7 +18,7 @@ Singleton {
     // Commands
     readonly property var terminal: ["kitty", "-e"]   // used as: terminal + command
     readonly property var audioMixer: ["pavucontrol"]
-    readonly property var networkTui: ["nmtui"]
+    readonly property var networkTui: ["nmtui"]   // advanced fallback, launched from the Wi-Fi page
     readonly property string webSearchUrlTemplate: "https://www.google.com/search?q={query}"
 
     readonly property string cpuTempPath: ""

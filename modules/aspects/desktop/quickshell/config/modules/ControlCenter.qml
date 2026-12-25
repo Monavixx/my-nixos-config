@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import qs.core
 import qs.components
@@ -39,7 +38,13 @@ PopupPanel {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property real volume: sink && sink.audio ? sink.audio.volume : 0
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
-    readonly property var adapter: Bluetooth.defaultAdapter
+
+    // Open the panel straight onto a subpage (used by the bar network and
+    // Bluetooth widgets).
+    function openPage(name) {
+        page = name;
+        open = true;
+    }
 
     PwObjectTracker {
         objects: [root.sink]
@@ -49,7 +54,6 @@ PopupPanel {
         SystemStats.active = open;
         Timers.active = open;
         if (open) {
-            Toggles.refreshWifi();
             Wallpaper.refreshState();
             Tasks.refresh();
             Timers.refresh();
@@ -92,6 +96,11 @@ PopupPanel {
 
     escapeCloses: page === "main"
     onEscapePressed: if (page !== "main") {
+        const kids = viewport.children;
+        for (let i = 0; i < kids.length; i++) {
+            if (kids[i].shown === true && kids[i].handleEscape && kids[i].handleEscape())
+                return;
+        }
         page = "main";
     }
 
@@ -217,16 +226,19 @@ PopupPanel {
                     QuickTile {
                         glyph: "\uf1eb"
                         label: "Wi-Fi"
-                        on: Toggles.wifi
-                        onClicked: Toggles.toggleWifi()
+                        on: Net.wifiOn
+                        details: true
+                        onClicked: Net.toggleWifi()
+                        onDetailsClicked: root.page = "wifi"
                     }
                     QuickTile {
                         glyph: "\uf293"
                         label: "Bluetooth"
-                        on: root.adapter ? root.adapter.enabled : false
+                        on: Bt.powered
                         onColor: Theme.blue
-                        onClicked: if (root.adapter)
-                            root.adapter.enabled = !root.adapter.enabled
+                        details: true
+                        onClicked: Bt.togglePowered()
+                        onDetailsClicked: root.page = "bluetooth"
                     }
                     QuickTile {
                         glyph: "\uf1f6"
@@ -351,6 +363,20 @@ PopupPanel {
         TimersPage {
             id: timersPage
             key: "a"
+            current: root.page
+            onBack: root.page = "main"
+        }
+        WifiPage {
+            id: wifiPage
+            key: "i"
+            current: root.page
+            onBack: root.page = "main"
+            onFocusRequested: root.focusFrame()
+            onCloseRequested: root.open = false
+        }
+        BluetoothPage {
+            id: bluetoothPage
+            key: "b"
             current: root.page
             onBack: root.page = "main"
         }

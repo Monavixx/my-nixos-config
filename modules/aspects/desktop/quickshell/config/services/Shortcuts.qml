@@ -10,6 +10,7 @@ Singleton {
     id: root
 
     signal dashboardToggled
+    signal controlCenterPageRequested(string page)
     property bool powerMenuOpen: false
     property bool launcherOpen: false
 
@@ -27,6 +28,11 @@ Singleton {
 
     function closeLauncher() {
         launcherOpen = false;
+    }
+
+    // Open the control center on a specific subpage (Wi-Fi, Bluetooth, ...).
+    function openControlCenterPage(page) {
+        root.controlCenterPageRequested(page);
     }
     IpcHandler {
         target: "launcher"
