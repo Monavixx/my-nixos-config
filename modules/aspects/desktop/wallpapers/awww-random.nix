@@ -1,8 +1,14 @@
 {
   den.aspects.awww-random.homeManager =
-    { lib, pkgs, ... }:
+    { config, lib, pkgs, ... }:
     let
-      awwwRandom = pkgs.writeShellScriptBin "awww-random" (builtins.readFile ./awww-random.sh);
+      wallpaperDir = "${config.xdg.userDirs.pictures}/wallpapers";
+      awwwRandom = pkgs.writeShellScriptBin "awww-random" (
+        builtins.replaceStrings
+          [ "@WALLPAPER_DIR@" ]
+          [ (lib.escapeShellArg wallpaperDir) ]
+          (builtins.readFile ./awww-random.sh)
+      );
     in
     {
       home.packages = [ awwwRandom ];
@@ -21,8 +27,6 @@
         Service = {
           Type = "oneshot";
           ExecStart = lib.getExe awwwRandom;
-          Restart = "on-failure";
-          RestartSec = "5s";
         };
       };
 

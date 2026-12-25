@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-WALLPAPER_DIR="$HOME/pictures/wallpapers"
+# Substituted by awww-random.nix from config.xdg.userDirs.pictures.
+WALLPAPER_DIR=@WALLPAPER_DIR@
 
 # Pick a random image (jpg/jpeg/png/gif/webp/bmp), one level deep
 mapfile -t images < <(find -L "$WALLPAPER_DIR" -maxdepth 1 -type f \( \
