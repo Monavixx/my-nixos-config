@@ -6,7 +6,8 @@
       services.sunshine = {
         enable = true;
         autoStart = false; # Prevents the systemd user service from starting on login
-        capSysAdmin = true; # Keep if using Wayland
+        # Only DRM/KMS capture needs CAP_SYS_ADMIN; wlr capture does not.
+        capSysAdmin = false;
         openFirewall = true;
 
         settings = {

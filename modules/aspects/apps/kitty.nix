@@ -4,7 +4,7 @@
       programs.kitty = {
         enable = true;
         settings = {
-          allow_remote_control = "yes";
+          allow_remote_control = "no";
           background_opacity = "0.6";
           enable_audio_bell = false;
         };

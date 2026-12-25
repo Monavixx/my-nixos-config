@@ -4,7 +4,7 @@
       enable = true;
       enablePam = false;
     };
-    security.pam.services.sudo.fprintAuth = true;
-    security.pam.services.polkit-1.fprintAuth = true;
+    # Fingerprint auth is intentionally limited to the Quickshell lock screen,
+    # which uses its own quickshell-fprint PAM service.
   };
 }
