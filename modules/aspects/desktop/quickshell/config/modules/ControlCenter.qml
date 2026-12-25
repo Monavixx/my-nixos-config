@@ -187,8 +187,7 @@ PopupPanel {
                         BarIcon {
                             Layout.preferredWidth: 20
                             horizontalAlignment: Text.AlignHCenter
-                            text: Audio.muted || Audio.volume < 0.01 ? "\uf026"
-                                : Audio.volume < 0.5 ? "\uf027" : "\uf028"
+                            text: Audio.muted || Audio.volume < 0.01 ? "\uf026" : Audio.volume < 0.5 ? "\uf027" : "\uf028"
                             color: Audio.muted ? Theme.fgMuted : Theme.fg
                         }
                     }
@@ -360,10 +359,9 @@ PopupPanel {
                     StatRing {
                         visible: Battery.healthSupported
                         value: Battery.health / 100
-                        tint: Battery.health >= 80 ? Theme.green
-                            : Battery.health >= 60 ? Theme.yellow : Theme.red
+                        tint: Battery.health >= 80 ? Theme.green : Battery.health >= 60 ? Theme.yellow : Theme.red
                         center: Battery.healthLabel
-                        label: "Health"
+                        label: "Battery\nHealth"
                     }
                 }
             }

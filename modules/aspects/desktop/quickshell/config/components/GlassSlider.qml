@@ -44,7 +44,7 @@ Item {
         id: ma
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         function set(mx) { root.moved(Math.max(0, Math.min(1, mx / width))) }
         onPressed: m => set(m.x)
         onPositionChanged: m => { if (pressed) set(m.x) }
