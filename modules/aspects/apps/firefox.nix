@@ -81,10 +81,10 @@
             "application/pdf" = "firefox.desktop";
           };
         };
-        xdg.desktopEntries."firefix-private-window" = {
+        xdg.desktopEntries."firefox-private-window" = {
           name = "Firefox (Private window)";
           genericName = "Web Browser";
-          exec = "firefox --private-window";
+          exec = "firefox --private-window %U";
           icon = "firefox";
           terminal = false;
           categories = [

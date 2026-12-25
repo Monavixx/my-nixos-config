@@ -47,9 +47,6 @@
           xwayland.enable = true;
           package = null;
           portalPackage = null;
-          # hl.on("hyprland.start", function()
-          #     hl.exec_cmd("uwsm app -- qs -p /home/monavixx/nixos-den/quickshell")
-          # end)
           extraConfig = ''
             require("autostart")
             require("config")
