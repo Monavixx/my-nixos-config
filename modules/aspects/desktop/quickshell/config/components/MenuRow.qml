@@ -32,12 +32,16 @@ Rectangle {
         BarText {
             Layout.fillWidth: true
             text: root.label
+            elide: Text.ElideRight
         }
         BarText {
             visible: root.detail !== ""
+            Layout.maximumWidth: parent.width * 0.6
             text: root.detail
             color: Theme.fgMuted
             font.pixelSize: Config.fontSize - 1
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignRight
         }
         BarIcon {
             text: "\uf054"

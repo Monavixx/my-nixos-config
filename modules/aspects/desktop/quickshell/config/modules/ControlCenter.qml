@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Services.Pipewire
 import qs.core
 import qs.components
 import qs.services
@@ -35,19 +34,11 @@ PopupPanel {
     contentHeight: pageHeight + 28
     windowHeight: maxPageHeight + 28
 
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property real volume: sink && sink.audio ? sink.audio.volume : 0
-    readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
-
     // Open the panel straight onto a subpage (used by the bar network and
     // Bluetooth widgets).
     function openPage(name) {
         page = name;
         open = true;
-    }
-
-    PwObjectTracker {
-        objects: [root.sink]
     }
 
     onOpenChanged: {
@@ -185,35 +176,64 @@ PopupPanel {
                     active: root.open
                 }
 
-                // ── volume ──
+                // ── output volume ──
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
 
                     BarButton {
                         horizontalPadding: 8
-                        onClicked: if (root.sink && root.sink.audio)
-                            root.sink.audio.muted = !root.sink.audio.muted
+                        onClicked: Audio.toggleMute()
                         BarIcon {
                             Layout.preferredWidth: 20
                             horizontalAlignment: Text.AlignHCenter
-                            text: root.muted || root.volume < 0.01 ? "\uf026" : root.volume < 0.5 ? "\uf027" : "\uf028"
-                            color: root.muted ? Theme.fgMuted : Theme.fg
+                            text: Audio.muted || Audio.volume < 0.01 ? "\uf026"
+                                : Audio.volume < 0.5 ? "\uf027" : "\uf028"
+                            color: Audio.muted ? Theme.fgMuted : Theme.fg
                         }
                     }
                     GlassSlider {
                         Layout.fillWidth: true
-                        value: root.volume
-                        tint: root.muted ? Theme.fgMuted : Theme.accent
-                        onMoved: v => {
-                            if (root.sink && root.sink.audio)
-                                root.sink.audio.volume = v;
-                        }
+                        value: Audio.volume
+                        tint: Audio.muted ? Theme.fgMuted : Theme.accent
+                        onMoved: v => Audio.setVolume(v)
                     }
                     BarText {
                         Layout.preferredWidth: 38
                         horizontalAlignment: Text.AlignRight
-                        text: Math.round(root.volume * 100) + "%"
+                        text: Math.round(Audio.volume * 100) + "%"
+                        color: Theme.fgDim
+                    }
+                }
+
+                // ── microphone ──
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    opacity: Audio.micAvailable ? 1 : 0.45
+
+                    BarButton {
+                        horizontalPadding: 8
+                        enabled: Audio.micAvailable
+                        onClicked: Audio.toggleMicMute()
+                        BarIcon {
+                            Layout.preferredWidth: 20
+                            horizontalAlignment: Text.AlignHCenter
+                            text: Audio.micMuted || Audio.micVolume < 0.01 ? "\uf131" : "\uf130"
+                            color: Audio.micMuted ? Theme.fgMuted : Theme.fg
+                        }
+                    }
+                    GlassSlider {
+                        Layout.fillWidth: true
+                        enabled: Audio.micAvailable
+                        value: Audio.micVolume
+                        tint: Audio.micMuted ? Theme.fgMuted : Theme.accent
+                        onMoved: v => Audio.setMicVolume(v)
+                    }
+                    BarText {
+                        Layout.preferredWidth: 38
+                        horizontalAlignment: Text.AlignRight
+                        text: Audio.micAvailable ? Math.round(Audio.micVolume * 100) + "%" : "--"
                         color: Theme.fgDim
                     }
                 }
@@ -336,6 +356,14 @@ PopupPanel {
                         center: Math.round(SystemStats.diskUsed / SystemStats.diskTotal * 100) + "%"
                         label: "Disk"
                         detail: SystemStats.diskUsed.toFixed(0) + "/" + SystemStats.diskTotal.toFixed(0) + "G"
+                    }
+                    StatRing {
+                        visible: Battery.healthSupported
+                        value: Battery.health / 100
+                        tint: Battery.health >= 80 ? Theme.green
+                            : Battery.health >= 60 ? Theme.yellow : Theme.red
+                        center: Battery.healthLabel
+                        label: "Health"
                     }
                 }
             }
