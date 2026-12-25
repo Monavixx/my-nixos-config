@@ -16,6 +16,20 @@ PanelWindow {
     readonly property bool focusedScreen: Hyprland.focusedMonitor === Hyprland.monitorFor(modelData)
     property int selectedIndex: AppLauncher.results.length > 0 ? 0 : -1
 
+    readonly property string emptyMessage: {
+        if (AppLauncher.prefix !== ";")
+            return "";
+        if (ClipboardHistory.loading && !ClipboardHistory.loaded)
+            return "Loading clipboard history…";
+        if (ClipboardHistory.errorMessage !== "")
+            return ClipboardHistory.errorMessage;
+        if (ClipboardHistory.entries.length === 0)
+            return "Clipboard history is empty";
+        if (AppLauncher.results.length === 0)
+            return "No clipboard entries match “" + AppLauncher.query.trim() + "”";
+        return "";
+    }
+
     anchors {
         top: true
         left: true
@@ -141,6 +155,8 @@ PanelWindow {
                                 root.selectedIndex = (root.selectedIndex - 1 + AppLauncher.results.length) % AppLauncher.results.length;
                             } else if (event.key === Qt.Key_Backspace && text === "" && AppLauncher.prefix !== "") {
                                 AppLauncher.prefix = "";
+                            } else if (event.key === Qt.Key_Delete && (event.modifiers & Qt.ControlModifier) && AppLauncher.prefix === ";" && root.selectedIndex >= 0) {
+                                ClipboardHistory.remove(AppLauncher.results[root.selectedIndex].id);
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                 AppLauncher.activate(AppLauncher.results[root.selectedIndex]);
                             } else if (event.key === Qt.Key_Escape) {
@@ -167,88 +183,103 @@ PanelWindow {
                     color: Theme.glassBorder
                 }
 
-                ListView {
-                    id: resultList
+                Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 4
-                    model: AppLauncher.results
-                    currentIndex: root.selectedIndex
-                    onCurrentIndexChanged: if (currentIndex >= 0)
-                        positionViewAtIndex(currentIndex, ListView.Contain)
 
-                    delegate: Rectangle {
-                        id: row
-                        required property int index
-                        required property var modelData
+                    ListView {
+                        id: resultList
+                        anchors.fill: parent
+                        clip: true
+                        spacing: 4
+                        model: AppLauncher.results
+                        currentIndex: root.selectedIndex
+                        onCurrentIndexChanged: if (currentIndex >= 0)
+                            positionViewAtIndex(currentIndex, ListView.Contain)
 
-                        width: resultList.width
-                        height: 48
-                        radius: 12
-                        color: resultList.currentIndex === index ? Theme.alpha(Theme.accent, 0.16) : "transparent"
-                        border.width: resultList.currentIndex === index ? 1 : 0
-                        border.color: Theme.alpha(Theme.accent, 0.35)
+                        delegate: Rectangle {
+                            id: row
+                            required property int index
+                            required property var modelData
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 12
+                            width: resultList.width
+                            height: 48
+                            radius: 12
+                            color: resultList.currentIndex === index ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                            border.width: resultList.currentIndex === index ? 1 : 0
+                            border.color: Theme.alpha(Theme.accent, 0.35)
 
-                            Item {
-                                Layout.preferredWidth: 28
-                                Layout.preferredHeight: 28
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 12
 
-                                Image {
-                                    id: appIcon
-                                    anchors.fill: parent
-                                    visible: source !== ""
-                                    source: {
-                                        const icon = row.modelData.icon || "";
-                                        if (!icon)
-                                            return "";
-                                        if (icon.startsWith("/") || icon.startsWith("file:") || icon.startsWith("image:"))
-                                            return icon.startsWith("/") ? "file://" + icon : icon;
-                                        return Quickshell.iconPath(icon, true);
+                                Item {
+                                    Layout.preferredWidth: 28
+                                    Layout.preferredHeight: 28
+
+                                    Image {
+                                        id: appIcon
+                                        anchors.fill: parent
+                                        visible: source !== ""
+                                        source: {
+                                            const icon = row.modelData.icon || "";
+                                            if (!icon)
+                                                return "";
+                                            if (icon.startsWith("/") || icon.startsWith("file:") || icon.startsWith("image:"))
+                                                return icon.startsWith("/") ? "file://" + icon : icon;
+                                            return Quickshell.iconPath(icon, true);
+                                        }
+                                        sourceSize.width: 56
+                                        sourceSize.height: 56
+                                        asynchronous: true
                                     }
-                                    sourceSize.width: 56
-                                    sourceSize.height: 56
-                                    asynchronous: true
+                                    BarIcon {
+                                        anchors.centerIn: parent
+                                        visible: !appIcon.visible || appIcon.status !== Image.Ready
+                                        text: row.modelData.kind === "website" ? "\uf0ac" : row.modelData.kind === "calc" ? "\uf1ec" : row.modelData.kind === "command" ? "\uf120" : row.modelData.kind === "web" ? "\uf002" : row.modelData.kind === "clipboard" ? (row.modelData.isImage ? "\uf03e" : "\uf0ea") : "\uf0f6"
+                                        color: Theme.accent
+                                    }
                                 }
-                                BarIcon {
-                                    anchors.centerIn: parent
-                                    visible: !appIcon.visible || appIcon.status !== Image.Ready
-                                    text: row.modelData.kind === "website" ? "\uf0ac" : row.modelData.kind === "calc" ? "\uf1ec" : row.modelData.kind === "command" ? "\uf120" : row.modelData.kind === "web" ? "\uf002" : "\uf0f6"
-                                    color: Theme.accent
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+
+                                    BarText {
+                                        Layout.fillWidth: true
+                                        text: row.modelData.name
+                                        font.bold: resultList.currentIndex === row.index
+                                        elide: Text.ElideRight
+                                    }
+                                    BarText {
+                                        Layout.fillWidth: true
+                                        visible: text !== ""
+                                        text: row.modelData.detail || ""
+                                        color: Theme.fgMuted
+                                        font.pixelSize: Config.fontSize - 2
+                                        elide: Text.ElideRight
+                                    }
                                 }
                             }
 
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-
-                                BarText {
-                                    Layout.fillWidth: true
-                                    text: row.modelData.name
-                                    font.bold: resultList.currentIndex === row.index
-                                    elide: Text.ElideRight
-                                }
-                                BarText {
-                                    Layout.fillWidth: true
-                                    visible: text !== ""
-                                    text: row.modelData.detail || ""
-                                    color: Theme.fgMuted
-                                    font.pixelSize: Config.fontSize - 2
-                                    elide: Text.ElideRight
-                                }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: AppLauncher.activate(row.modelData)
                             }
                         }
+                    }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: AppLauncher.activate(row.modelData)
-                        }
+                    BarText {
+                        anchors.centerIn: parent
+                        width: parent.width - 48
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        visible: root.emptyMessage !== ""
+                        text: root.emptyMessage
+                        color: Theme.fgMuted
                     }
                 }
 
@@ -256,12 +287,12 @@ PanelWindow {
                     Layout.fillWidth: true
                     BarText {
                         Layout.fillWidth: true
-                        text: "↑/↓ select    Enter launch    Esc close"
+                        text: "↑/↓ select    Enter " + (AppLauncher.prefix === ";" ? "copy    Ctrl+Del delete" : "launch") + "    Esc close"
                         color: Theme.fgMuted
                         font.pixelSize: Config.fontSize - 2
                     }
                     BarText {
-                        text: AppLauncher.prefix ? AppLauncher.mode : "?: web   =: calc   !: run"
+                        text: AppLauncher.prefix ? AppLauncher.mode : "?: web   =: calc   !: run   ;: clipboard"
                         color: Theme.fgMuted
                         font.pixelSize: Config.fontSize - 2
                     }

@@ -14,15 +14,19 @@ Singleton {
     property var results: []
     property var websites: []
 
-    readonly property string mode: prefix === "=" ? "Calculator" : prefix === "?" ? "Web search" : prefix === "!" ? "Run command" : "Applications"
+    readonly property string mode: prefix === "=" ? "Calculator" : prefix === "?" ? "Web search" : prefix === "!" ? "Run command" : prefix === ";" ? "Clipboard history" : "Applications"
 
     onQueryChanged: refresh()
-    onPrefixChanged: refresh()
+    onPrefixChanged: {
+        if (prefix === ";")
+            ClipboardHistory.refresh();
+        refresh();
+    }
 
     Component.onCompleted: websiteFile.reload()
 
     function setInput(value) {
-        if (["=", "?", "!"].includes(value.charAt(0))) {
+        if (["=", "?", "!", ";"].includes(value.charAt(0))) {
             prefix = value.charAt(0);
             query = value.slice(1);
             return query;
@@ -69,6 +73,14 @@ Singleton {
         target: DesktopEntries
         function onApplicationsChanged() {
             root.refresh();
+        }
+    }
+
+    Connections {
+        target: ClipboardHistory
+        function onEntriesChanged() {
+            if (root.prefix === ";")
+                root.refresh();
         }
     }
 
@@ -133,6 +145,26 @@ Singleton {
                     detail: "Run command"
                 }
             ] : [];
+            return;
+        }
+        if (prefix === ";") {
+            const matches = [];
+            for (const item of ClipboardHistory.entries) {
+                const score = term ? matchScore([item.preview, item.detail], term) : 0;
+                if (score < 0)
+                    continue;
+                matches.push({
+                    kind: "clipboard",
+                    name: item.preview,
+                    detail: item.detail,
+                    isImage: item.isImage,
+                    id: item.id,
+                    score,
+                    order: item.order
+                });
+            }
+            matches.sort((a, b) => b.score - a.score || a.order - b.order);
+            results = matches;
             return;
         }
 
@@ -202,6 +234,9 @@ Singleton {
             break;
         case "calc":
             Quickshell.execDetached(["wl-copy", result.name]);
+            break;
+        case "clipboard":
+            ClipboardHistory.copy(result.id);
             break;
         case "web":
             {

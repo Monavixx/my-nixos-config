@@ -39,7 +39,24 @@
         home.sessionVariables = {
           QS_CONFIG_NAME = "main";
         };
-        home.packages = [ timersBackend ];
+        home.packages = [
+          timersBackend
+          pkgs.cliphist
+        ];
+
+        systemd.user.services.cliphist = {
+          Unit = {
+            Description = "Wayland clipboard history";
+            PartOf = [ "graphical-session.target" ];
+            After = [ "graphical-session.target" ];
+          };
+          Service = {
+            ExecStart = "${pkgs.wl-clipboard}/bin/wl-paste --watch ${pkgs.cliphist}/bin/cliphist store";
+            Restart = "on-failure";
+            RestartSec = "2s";
+          };
+          Install.WantedBy = [ "graphical-session.target" ];
+        };
 
         systemd.user.services.quickshell-timers = {
           Unit = {
